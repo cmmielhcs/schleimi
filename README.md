@@ -12,7 +12,15 @@ Ein süßer Schleim, der auf deinem Windows-Desktop lebt: echter Weichkörper, h
 
 *English: a cute soft-body slime desktop pet for Windows with offline voice control in German and English. Setup steps below work the same; it starts in English on non-German systems.*
 
-## Einrichten
+## Installieren
+
+[Schleimi-Setup.exe herunterladen](https://github.com/cmmielhcs/schleimi/releases/latest/download/Schleimi-Setup.exe) (etwa 760 MB) und doppelklicken. Adminrechte braucht er nicht, entfernen kannst du ihn über Windows-Einstellungen > Apps.
+
+Die Datei ist nicht signiert, deshalb warnt Windows beim ersten Start („Der Computer wurde durch Windows geschützt“). Weiter geht es mit „Weitere Informationen“ > „Trotzdem ausführen“.
+
+*English: download, double-click, then “More info” > “Run anyway”, because the file is not code-signed.*
+
+## Selbst bauen
 
 Voraussetzungen: Windows 10/11 (64 Bit), [Node.js](https://nodejs.org) 22 oder neuer, eine Grafikkarte mit Vulkan empfohlen.
 
@@ -24,7 +32,7 @@ npm run setup
 npm start
 ```
 
-`npm run setup` lädt das Sprachmodell (574 MB) und baut den kleinen Windows-Helfer. Die fertige App baust du mit `npm run dist`, sie liegt danach in `dist/Schleimi-win32-x64`. Vorher Schleimi beenden.
+`npm run setup` lädt das Sprachmodell (574 MB) und baut den kleinen Windows-Helfer. Die fertige App baust du mit `npm run dist`, sie liegt danach in `dist/Schleimi-win32-x64`. Vorher Schleimi beenden. Den Installer baut `npm run setup-exe` nach `dist-setup/` (Quelle: `installer/Setup.cs`).
 
 Einstellungen: Rechtsklick auf den Schleim. Alle Befehle: Einstellungen > Befehlsliste. Daten: `%USERPROFILE%\.schleimi`.
 

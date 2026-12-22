@@ -3,7 +3,7 @@ const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, powerMonit
 const path = require('path'), fs = require('fs'); const { Settings, DIR, DEFAULTS } = require('./settings');
 app.setPath('userData', path.join(DIR, 'profil')); app.setName('Schleimi'); app.setAppUserModelId('schleimi.desktopmate');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); app.commandLine.appendSwitch('disable-background-timer-throttling');
-if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+if (!app.requestSingleInstanceLock() || process.argv.includes('--quit')) { app.quit(); process.exit(0); }
 const { utilityProcess } = require('electron'); const helper = require('./helper'), nlu = require('./nlu'), apps = require('./actions/apps'), discord = require('./actions/discord');
 const { T, setLang, missed } = require('../i18n/i18n.js'); const SRC = path.join(__dirname, '..'), PRE = path.join(SRC, 'preload.js'), TEST = !!process.env.SCHLEIMI_TEST; process.on('uncaughtException', (e) => { if (!quitting) M.log({ text: String(e?.message || e), did: 'Fehler' }); }); process.on('unhandledRejection', (e) => M.log({ text: String(e?.message || e), did: 'Fehler' }));
 const settings = new Settings(), C = () => settings.data; let overlays = new Map(), leader = null, ears = null, setWin = null, panel = null, tray = null, stt = null, sttState = 'laden', quitting = false; const history = [];
@@ -113,13 +113,14 @@ const login = () => ({ path: process.execPath, args: app.isPackaged ? ['--autost
 M.updater = require('./updater')(M, { send: (s) => send(setWin, 'update', s), busy: () => !!(M.voiceState || M.answer || M.next || M.brain.active() || M.hiding || !shown || (setWin && setWin.isFocused()) || (panel && !panel.isDestroyed() && panel.isVisible())), stop: () => { quitting = true; settings.save(); helper.stop(); stt?.kill(); } });
 function hello() { settings.set({ firstRun: false }); M.slime('play', 'wave'); const c = C(); M.say(`Hallo! Ich bin ${c.name}. Sag einfach „${c.name}“ und was ich tun soll. Mit Rechtsklick öffnest du mein Menü!`, { ms: 12000 }); }
 
-app.on('second-instance', () => { M.hidden = false; visibility(); openSettings(); }); app.on('window-all-closed', () => {}); app.on('before-quit', () => { quitting = true; settings.save(); helper.stop(); stt?.kill(); });
+app.on('second-instance', (_e, argv) => { if (argv.includes('--quit')) return app.quit(); /* Installer und Deinstallation */ M.hidden = false; visibility(); openSettings(); }); app.on('window-all-closed', () => {}); app.on('before-quit', () => { quitting = true; settings.save(); helper.stop(); stt?.kill(); });
 app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_w, p, cb) => cb(p === 'media')); session.defaultSession.setPermissionCheckHandler((_w, p) => ['media', 'speaker-selection'].includes(p)); Menu.setApplicationMenu(null); if (C().firstRun && !/^de/i.test(app.getLocale()) && !TEST) settings.set({ language: 'en' }); setLang(C().language);
   helper.start(); helper.on('log', (t) => M.log({ text: t, did: 'Helfer' })); buildOverlays(); ears = new BrowserWindow({ show: false, title: 'Schleimi – Ohren', webPreferences: web() }); ears.loadFile(path.join(SRC, 'ears/ears.html')); buildTray(); applySettings(); startStt(); apps.refresh();
   for (const e of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(e, () => { clearTimeout(buildOverlays.t); buildOverlays.t = setTimeout(buildOverlays, 400); });
   const peek = () => { if (!discord.contacts().length) discord.peek().catch(() => {}); }; setTimeout(peek, 15000); setInterval(peek, 600000);
   setInterval(() => quitting || pointer(), 14); setInterval(() => { if (quitting) return; M.slime('idle', powerMonitor.getSystemIdleTime()); overlays.forEach((w) => shown && w.moveTop()); }, 4000); powerMonitor.on('resume', () => setTimeout(() => { buildOverlays(); send(ears, 'cfg', pub()); }, 1500));
+  if (app.isPackaged) try { const mine = app.getLoginItemSettings(login()).launchItems.filter((i) => i.path?.toLowerCase() === process.execPath.toLowerCase() && i.name !== 'schleimi.desktopmate'); for (const i of mine) { app.setLoginItemSettings({ ...login(), name: i.name, openAtLogin: false }); app.setLoginItemSettings({ ...login(), openAtLogin: true }); } } catch {} // Autostart-Eintrag älterer Versionen umbenennen
   M.updater.start();
   if (TEST) require('../../test/remote')(M, { missed, T, heard, route, overlays: () => overlays, leader: () => leader, openSettings, openPanel, setWin: () => setWin, panel: () => panel, ears: () => ears, onAudio });
 });

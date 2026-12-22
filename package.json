@@ -1,7 +1,7 @@
 {
   "name": "schleimi",
   "productName": "Schleimi",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Süßer Schleim-Desktop-Mate mit Sprachsteuerung",
   "main": "boot.js",
   "author": "Schleimi",
@@ -14,7 +14,8 @@
     "dist": "node tools/dist.js",
     "release": "node tools/release.js && node tools/publish.js",
     "model": "node tools/model.js",
-    "setup": "npm run model && npm run native"
+    "setup": "npm run model && npm run native",
+    "setup-exe": "node tools/setup.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.24.0",
@@ -31,10 +32,10 @@
   ],
   "notes": {
     "de": [
-      "Updates kommen jetzt übers Internet"
+      "ein Installer für neue Freunde"
     ],
     "en": [
-      "updates now come over the internet"
+      "an installer for new friends"
     ]
   },
   "repository": {

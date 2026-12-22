@@ -1,0 +1,8 @@
+// Baut den Installer: node tools/setup.js [fertiger App-Ordner]  ->  dist-setup/Schleimi-Setup.exe
+const { execFileSync } = require('child_process'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), out = path.join(root, 'dist-setup'), fw = path.join(process.env.WINDIR, 'Microsoft.NET/Framework64/v4.0.30319'), stub = path.join(out, 'stub.exe'), w = (f) => '/r:' + path.join(fw, 'WPF', f + '.dll');
+const run = (f, a) => execFileSync(f, a, { stdio: 'inherit', cwd: root }); fs.mkdirSync(out, { recursive: true });
+run(path.join(fw, 'csc.exe'), ['/nologo', '/codepage:65001', '/optimize+', '/platform:x64', '/target:winexe', '/out:' + stub, '/win32icon:' + path.join(root, 'assets/icon.ico'), '/win32manifest:' + path.join(root, 'installer/app.manifest'), '/resource:' + path.join(root, 'assets/icon.png') + ',slime.png', w('PresentationFramework'), w('PresentationCore'), w('WindowsBase'), '/r:' + path.join(fw, 'System.Xaml.dll'), '/r:System.IO.Compression.dll', '/r:System.IO.Compression.FileSystem.dll', '/r:System.Windows.Forms.dll', '/r:Microsoft.CSharp.dll', path.join(root, 'installer/Setup.cs')]);
+if (process.argv[2] === '--stub') process.exit();
+let app = process.argv[2]; if (!app) { process.env.OUT = 'dist-setup'; run(process.execPath, ['tools/dist.js']); app = path.join(out, 'Schleimi-win32-x64'); }
+for (const [a, b] of [['LICENSE', 'LICENSE-Schleimi.txt'], ['THIRD-PARTY.md', 'THIRD-PARTY.md']]) fs.copyFileSync(path.join(root, a), path.join(app, b));
+run(stub, ['/pack', app, path.join(out, 'Schleimi-Setup.exe')]); console.log('Fertig:', path.join(out, 'Schleimi-Setup.exe'));

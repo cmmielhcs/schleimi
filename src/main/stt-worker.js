@@ -4,6 +4,8 @@ const { initWhisper } = require('@fugood/whisper.node');
 let ctx = null, gpu = true; const queue = []; let busy = false;
 const post = (m) => process.parentPort.postMessage(m);
 async function load(model) {
+  // Whisper öffnet keine Pfade mit Umlauten: in den Ordner wechseln und nur den Dateinamen übergeben
+  try { process.chdir(require('path').dirname(model)); model = require('path').basename(model); } catch {}
   for (const [variant, useGpu] of [['vulkan', true], ['default', false]]) {
     try { const c = await initWhisper({ filePath: model, useGpu, useFlashAttn: useGpu }, variant); await c.transcribeData(new Float32Array(16000), { language: 'de' }).promise; ctx = c; gpu = useGpu; return post({ type: 'ready', gpu }); }
     catch (e) { post({ type: 'log', text: variant + ': ' + e.message }); }
