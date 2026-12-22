@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schleimi, der Schleim für deinen Desktop</title>
+<meta name="description" content="Schleimi wohnt auf deinem Windows-Desktop, hüpft über deine Fenster und hört auf deine Stimme. Kostenlos und Open Source.">
+<meta property="og:title" content="Schleimi, der Schleim für deinen Desktop"><meta property="og:description" content="Hüpft über deine Fenster und hört auf deine Stimme. Kostenlos für Windows."><meta property="og:image" content="https://cmmielhcs.github.io/schleimi/vorschau.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffcb45"><link rel="icon" href="icon.png"><link rel="preload" href="fonts/FredokaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css"><script>document.documentElement.classList.add('js')</script><script type="module" src="site.js"></script>
+</head>
+<body>
+<header>
+  <a class="btn small" href="https://github.com/cmmielhcs/schleimi">GitHub</a>
+  <div class="lang" role="group" aria-label="Sprache / Language"><button type="button" data-lang="de" lang="de">Deutsch</button><button type="button" data-lang="en" lang="en">English</button></div>
+</header>
+<main>
+<section class="hero" data-skin="mint">
+  <h1 aria-label="Schleimi"><span aria-hidden="true">S</span><span aria-hidden="true">c</span><span aria-hidden="true">h</span><span aria-hidden="true">l</span><span aria-hidden="true">e</span><span aria-hidden="true">i</span><span aria-hidden="true">m</span><span aria-hidden="true">i</span></h1>
+  <div class="intro">
+    <p class="big" data-en="A slime that lives on your desktop, hops across your windows and listens to your voice.">Ein Schleim, der auf deinem Desktop wohnt, über deine Fenster hüpft und auf deine Stimme hört.</p>
+    <div class="get"><a class="btn go" data-ledge data-dl href="https://github.com/cmmielhcs/schleimi/releases/latest/download/Schleimi-Setup.exe" data-en="Download for Windows">Für Windows herunterladen</a>
+    <p class="note" data-en="Free, for Windows 10 and 11, 760 MB">Kostenlos, für Windows 10 und 11, 760 MB</p></div>
+  </div>
+  <p class="hint" data-en="Go on, grab him and throw him.">Na los, greif ihn dir und wirf ihn.</p>
+</section>
+
+<section class="talk" data-skin="lemon">
+  <h2 data-en="Tell him what to do">Sag ihm, was er tun soll</h2>
+  <p class="lead" data-en="On your PC you just talk to him. Here you can type or tap.">Auf deinem PC redest du einfach mit ihm. Hier kannst du tippen oder antippen.</p>
+  <form id="say" data-ledge><label class="sr" for="q" data-en="Message to Schleimi">Nachricht an Schleimi</label><input id="q" autocomplete="off" maxlength="80" placeholder="Schreib ihm was …" data-en-ph="Write him something …"><button class="btn go" data-en="Say it">Sagen</button></form>
+  <div class="chips" id="chips"></div>
+</section>
+
+<section class="can" data-skin="orange">
+  <h2 data-en="What he can do">Was er alles kann</h2>
+  <p class="lead" data-en="Tap a sentence and he'll show you what happens.">Tipp einen Satz an, dann zeigt er dir, was passiert.</p>
+  <div class="wins">
+    <article class="win w-music" data-ledge data-act="music"><div class="art" aria-hidden="true"><ol class="queue"><li><i></i><b></b></li><li><i></i><b></b></li><li><i></i><b></b></li><li><i></i><b></b></li></ol><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <h3 data-en="Music">Musik</h3><p data-en="Plays songs and your own playlists on Spotify, fills the queue, does shuffle and repeat. YouTube works too.">Spielt Songs und deine eigenen Playlists auf Spotify, füllt die Warteschlange, macht Shuffle und Wiederholen. YouTube geht auch.</p>
+      <ul><li><button type="button" data-en="Play my playlist on shuffle">Spiel meine Playlist auf Shuffle</button></li><li><button type="button" data-en="Add this song to the queue">Pack den Song in die Warteschlange</button></li></ul></article>
+    <article class="win w-time" data-ledge data-act="alarm"><div class="art" aria-hidden="true"><svg class="clock" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><circle class="run" cx="50" cy="50" r="38" pathLength="100"/><path d="M50 50V28"/></svg></div>
+      <h3 data-en="Timers and notes">Timer und Notizen</h3><p data-en="Wakes you, reminds you and remembers things for you.">Weckt dich, erinnert dich und merkt sich Sachen.</p>
+      <ul><li><button type="button" data-en="Timer for 10 minutes">Timer auf 10 Minuten</button></li></ul></article>
+    <article class="win w-dc" data-ledge data-act="call"><div class="art" aria-hidden="true"><div class="ask"><p data-en="Should I call Lena?">Soll ich Lena anrufen?</p><span data-en="Yes">Ja</span><span data-en="No">Nein</span></div></div>
+      <h3>Discord</h3><p data-en="Calls friends and writes messages in your normal Discord app. He asks first, and you just say yes or no.">Ruft Freunde an und schreibt Nachrichten in deiner normalen Discord-App. Vorher fragt er nach, und du sagst einfach Ja oder Nein.</p>
+      <ul><li><button type="button" data-en="Call Lena">Ruf Lena an</button></li><li><button type="button" data-en="Tell Lena I'll be late">Schreib Lena, dass ich später komme</button></li></ul></article>
+    <article class="win w-web" data-ledge data-act="search"><div class="art" aria-hidden="true"><div class="page"><i></i><i></i><i></i><em></em><svg class="ptr" viewBox="0 0 24 24"><path d="M4 2l15 11-7 1-4 7z"/></svg></div></div>
+      <h3 data-en="Browser">Browser</h3><p data-en="Searches, opens pages, clicks, scrolls and fills in text fields. All hands-free.">Sucht, öffnet Seiten, klickt, scrollt und füllt Textfelder aus. Alles ohne Hände.</p>
+      <ul><li><button type="button" data-en="Search YouTube for cat videos">Such auf YouTube nach Katzenvideos</button></li><li><button type="button" data-en="Click the first video">Klick auf das erste Video</button></li></ul></article>
+    <article class="win w-game" data-ledge data-act="launch"><div class="art" aria-hidden="true"><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <h3 data-en="Games and apps">Spiele und Apps</h3><p data-en="Finds what's installed and starts it, even if he misheard the name.">Findet, was installiert ist, und startet es, auch wenn er den Namen falsch verstanden hat.</p>
+      <ul><li><button type="button" data-en="Start Minecraft">Starte Minecraft</button></li></ul></article>
+    <article class="win w-pc" data-ledge data-act="work"><div class="art" aria-hidden="true"><div class="vol"><i></i></div></div>
+      <h3 data-en="Your PC">Dein PC</h3><p data-en="Volume, screenshots, locking, shutting down, weather, maths. You can also build your own commands and chains.">Lautstärke, Screenshots, Sperren, Herunterfahren, Wetter, Rechnen. Eigene Befehle und ganze Befehlsketten baust du dir selbst.</p>
+      <ul><li><button type="button" data-en="Volume to 30 percent">Lautstärke auf 30 Prozent</button></li><li><button type="button" data-en="Take a screenshot">Mach einen Screenshot</button></li></ul></article>
+  </div>
+</section>
+
+<section class="dress" data-skin="blue">
+  <div class="cols"><div><h2 data-en="Make him yours">Mach ihn zu deinem</h2>
+  <p class="lead" data-en="Pick something and he'll wear it here right away. In the app you can also change his size, gravity, wobbliness and much more.">Such dir was aus, er trägt es hier sofort. In der App stellst du auch Größe, Schwerkraft, Wabbeligkeit und vieles mehr ein.</p>
+  <div class="pick" id="skins" role="group" aria-label="Farbe"></div><div class="pick shapes" id="shapes" role="group" aria-label="Form"></div></div>
+  <div class="pick hats" id="hats" role="group" aria-label="Accessoire" data-ledge></div></div>
+</section>
+
+<section class="safe" data-skin="pink">
+  <h2 data-en="What he hears stays with you">Was er hört, bleibt bei dir</h2>
+  <dl>
+    <div><dt data-en="Your voice never leaves the PC">Deine Stimme verlässt den PC nicht</dt><dd data-en="Speech recognition runs entirely on your computer. You choose whether he always listens for his name or only while you hold a key.">Die Spracherkennung läuft komplett auf deinem Rechner. Du entscheidest, ob er immer auf seinen Namen hört oder nur, solange du eine Taste hältst.</dd></div>
+    <div><dt data-en="He asks first">Er fragt vorher</dt><dd data-en="Before he calls someone, sends a message or shuts down the PC, he waits for your yes.">Bevor er jemanden anruft, eine Nachricht abschickt oder den PC herunterfährt, wartet er auf dein Ja.</dd></div>
+    <div><dt data-en="No passwords">Keine Passwörter</dt><dd data-en="He uses your apps the way you do. He never needs your Discord or Spotify login.">Er bedient deine Apps so wie du. Deine Zugangsdaten für Discord oder Spotify braucht er nie.</dd></div>
+    <div><dt data-en="Anyone can check">Jeder kann nachsehen</dt><dd><span data-en="Schleimi is open source.">Schleimi ist Open Source.</span> <a href="https://github.com/cmmielhcs/schleimi" data-en="Look at the code">Schau dir den Code an</a></dd></div>
+  </dl>
+  <p class="fine" data-en="He needs the internet for things like weather, finding songs and updates. The optional AI brain is off by default. If you turn it on with your own key, your sentences go to Anthropic as text.">Für Wetter, Songsuche und Updates braucht er das Internet. Das freiwillige KI-Gehirn ist ab Werk aus. Schaltest du es mit eigenem Schlüssel ein, gehen deine Sätze als Text an Anthropic.</p>
+</section>
+
+<section class="load" data-skin="purple" id="download">
+  <h2 data-en="Bring him home">Hol ihn zu dir</h2>
+  <a class="btn go huge" data-ledge data-dl href="https://github.com/cmmielhcs/schleimi/releases/latest/download/Schleimi-Setup.exe" data-en="Download Schleimi">Schleimi herunterladen</a>
+  <ol class="steps">
+    <li><b data-en="Double-click the file">Datei doppelklicken</b><span data-en="It's called Schleimi-Setup.exe. No admin rights needed.">Sie heißt Schleimi-Setup.exe. Adminrechte braucht sie nicht.</span></li>
+    <li><b data-en="Get past the Windows warning">Windows-Warnung bestätigen</b><span data-en="Windows doesn't know Schleimi yet because the file isn't signed. Choose “More info”, then “Run anyway”.">Windows kennt Schleimi noch nicht, weil die Datei nicht signiert ist. Wähle „Weitere Informationen“, dann „Trotzdem ausführen“.</span></li>
+    <li><b data-en="Say hello">Hallo sagen</b><span data-en="Right-click him to open his menu and pick your microphone. From then on he updates himself.">Mit einem Rechtsklick öffnest du sein Menü und wählst dein Mikrofon. Ab dann hält er sich selbst aktuell.</span></li>
+  </ol>
+  <p class="fine" data-en="You need: Windows 10 or 11 (64-bit), about 1 GB of space, a microphone. A graphics card makes him understand you faster. He speaks German and English.">Du brauchst: Windows 10 oder 11 (64 Bit), etwa 1 GB Platz, ein Mikrofon. Mit Grafikkarte versteht er dich schneller. Er spricht Deutsch und Englisch.</p>
+</section>
+</main>
+<footer data-skin="shadow"><p data-en="Schleimi is free and licensed under MIT. Not affiliated with Discord, Spotify or Microsoft.">Schleimi ist kostenlos und steht unter der MIT-Lizenz. Er gehört nicht zu Discord, Spotify oder Microsoft.</p><p><a href="fonts/OFL.txt" data-en="Font licence">Schriftlizenz</a> <a href="https://github.com/cmmielhcs/schleimi">GitHub</a> <a href="https://github.com/cmmielhcs/schleimi/issues" data-en="Report a problem">Problem melden</a></p></footer>
+<canvas id="slime" aria-hidden="true"></canvas><div id="bubble" role="status"></div>
+</body></html>

@@ -1,5 +1,7 @@
 # Schleimi
 
+**[Webseite mit Download](https://cmmielhcs.github.io/schleimi/)**
+
 ![Schleimi in verschiedenen Farben und mit Hüten](docs/schleimi.png)
 
 Ein süßer Schleim, der auf deinem Windows-Desktop lebt: echter Weichkörper, hüpft über Fenster und Bildschirme und hört auf deine Stimme. Die Spracherkennung läuft komplett auf deinem PC (Whisper über die Grafikkarte).
@@ -40,6 +42,10 @@ Einstellungen: Rechtsklick auf den Schleim. Alle Befehle: Einstellungen > Befehl
 
 - Tests: `npm test`. Testinstanz mit eigenem Datenordner (Git Bash): `test/t.sh start | "js" | stop`. Vor Tests mit Discord `call` und `send` durch Attrappen ersetzen.
 - Neue Texte: deutscher Satz im Code, englische Fassung in `src/i18n/en.js`. `node test/i18n-check.js` findet fehlende.
+
+## Webseite
+
+Liegt in `docs/` und wird über GitHub Pages veröffentlicht. `node tools/site.js` kopiert Physik und Zeichencode des Schleims aus `src/overlay` hinein.
 
 ## Updates
 
