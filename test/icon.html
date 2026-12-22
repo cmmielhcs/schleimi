@@ -1,0 +1,4 @@
+<!doctype html><body style="overflow:hidden;margin:0;background:transparent"><canvas id=c width=512 height=512></canvas><script type=module>
+import {Slime} from '../src/overlay/slime.js';import {draw} from '../src/overlay/draw.js';
+const s=new Slime({size:190,shape:'dome',gravity:.35,wobble:.2,bounce:.1,friction:.7,activity:.5,skin:'mint',hat:'sprout',opacity:1,shadow:false,goo:false,lookCursor:false});s.setDisplays([{id:1,x:0,y:0,w:3000,h:2000,wy:0,wh:2000,primary:true}]);s.body.place(1500,1790);s.nextIdle=1e9;for(let i=0;i<150;i++)s.update(1/60);const S=s.snapshot();S.face={...S.face,open:1,eye:'normal',mouth:'smile',mOpen:.5,lx:0,ly:0,blush:.9,brow:0};
+const g=c.getContext('2d');g.translate(256-S.cx,480-2000);g.translate(0,0);draw(g,S);document.title='icon';</script>

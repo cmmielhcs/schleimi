@@ -1,0 +1,11 @@
+// Neue Version veröffentlichen: packt den App-Code, signiert ihn und legt ihn in release/ ab.
+// Laufende Schleimis finden ihn dort (oder unter einer https-Adresse aus updateFeeds in package.json).
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib'), root = path.join(__dirname, '..'), out = process.argv[2] || path.join(root, 'release');
+const kd = path.join(root, 'release-key'), kf = path.join(kd, 'private.pem'), pub = path.join(root, 'src/main/update-key.json');
+if (!fs.existsSync(kf)) { if (fs.existsSync(pub)) throw new Error('release-key/private.pem fehlt'); fs.mkdirSync(kd, { recursive: true }); const k = crypto.generateKeyPairSync('ed25519'); fs.writeFileSync(kf, k.privateKey.export({ type: 'pkcs8', format: 'pem' })); fs.writeFileSync(pub, JSON.stringify({ key: k.publicKey.export({ type: 'spki', format: 'pem' }) }) + '\n'); console.log('Neuer Update-Schlüssel erzeugt'); }
+if (process.argv[2] === '--key') process.exit();
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')); if (process.env.V) pkg.version = process.env.V; const files = { 'package.json': Buffer.from(JSON.stringify(pkg, null, 2)).toString('base64') };
+const walk = (d) => { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) walk(p); else files[p] = fs.readFileSync(path.join(root, p)).toString('base64'); } }; walk('src'); walk('assets'); files['native/SchleimiHelper.exe'] = fs.readFileSync(path.join(root, 'native/SchleimiHelper.exe')).toString('base64');
+const buf = zlib.gzipSync(Buffer.from(JSON.stringify(files)), { level: 9 }), file = `schleimi-${pkg.version}.pack`; fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, file), buf);
+const data = JSON.stringify({ version: pkg.version, file, sha256: crypto.createHash('sha256').update(buf).digest('hex'), electron: pkg.devDependencies.electron, deps: crypto.createHash('sha256').update(JSON.stringify(pkg.dependencies)).digest('hex').slice(0, 12), notes: pkg.notes });
+fs.writeFileSync(path.join(out, 'latest.json'), JSON.stringify({ data, sig: crypto.sign(null, Buffer.from(data), fs.readFileSync(kf)).toString('base64') })); console.log(`Version ${pkg.version} liegt in ${out} (${(buf.length / 1e6).toFixed(1)} MB)`);

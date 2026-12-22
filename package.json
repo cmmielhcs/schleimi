@@ -1,0 +1,44 @@
+{
+  "name": "schleimi",
+  "productName": "Schleimi",
+  "version": "1.1.1",
+  "description": "Süßer Schleim-Desktop-Mate mit Sprachsteuerung",
+  "main": "boot.js",
+  "author": "Schleimi",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "native": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build.ps1",
+    "test": "node --test test/sim.test.mjs test/nlu.test.js test/neu.test.js",
+    "dist": "node tools/dist.js",
+    "release": "node tools/release.js && node tools/publish.js",
+    "model": "node tools/model.js",
+    "setup": "npm run model && npm run native"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.24.0",
+    "@fugood/whisper.node": "1.2.0-rc.3",
+    "onnxruntime-web": "1.31.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "@ricky0123/vad-web": "0.0.31",
+    "electron": "45.8.2"
+  },
+  "updateFeeds": [
+    "https://github.com/cmmielhcs/schleimi-updates/releases/latest/download"
+  ],
+  "notes": {
+    "de": [
+      "Updates kommen jetzt übers Internet"
+    ],
+    "en": [
+      "updates now come over the internet"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cmmielhcs/schleimi.git"
+  }
+}

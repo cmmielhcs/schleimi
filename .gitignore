@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-*/
+release/
+release-key/
+models/
+test/out/
+test/audio/
+native/*.exe
+*.pem
+.env*
