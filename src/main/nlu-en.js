@@ -1,12 +1,12 @@
 'use strict';
 // Understands English commands and returns the same intents as the German parser in nlu.js.
 module.exports = ({ SITES, SEARCH, cap }) => {
-  const { best, sim, norm } = require('./fuzzy');
+  const { best, sim, norm } = require('./fuzzy'), plus = require('./nlu-plus');
   const W = { zero: 0, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, 'twenty-five': 25, thirty: 30, forty: 40, 'forty-five': 45, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 };
   const NR = '\\d+(?:\\.\\d+)?|' + Object.keys(W).sort((a, b) => b.length - a.length).join('|'), num = (s) => (s == null ? null : /^\d/.test(s) ? parseFloat(s) : W[s.toLowerCase()] ?? null);
   const FOLD = { downloads: 'downloads', download: 'downloads', documents: 'documents', pictures: 'pictures', videos: 'videos', desktop: 'desktop', 'recycle bin': 'trash', trash: 'trash' };
   const EN_SEARCH = { ...SEARCH, wikipedia: 'https://en.wikipedia.org/w/index.php?search=', images: SEARCH.bilder }; const EN_SITES = { ...SITES, wikipedia: 'https://en.wikipedia.org', translator: 'https://translate.google.com' }; delete EN_SITES['übersetzer'];
-  const START = /^(?:open|start|launch|run|play|close|quit|search|google|look|call|ring|write|text|message|send|tell|click|press|type|scroll|remind|set|make|turn|show|pause|stop|go|give|read|note|minimi[sz]e|maximi[sz]e|put|dance|become|jump|reload|say|switch|come|add|queue|skip|enable|disable|shuffle|repeat|loop|hide|mute|unmute|take|find|hang|lock|shut|restart|resume)\b/i;
+  const START = /^(?:open|start|launch|run|play|close|quit|search|google|look|call|ring|write|text|message|send|tell|click|press|type|scroll|remind|set|make|turn|show|pause|stop|go|give|read|note|minimi[sz]e|maximi[sz]e|put|dance|become|jump|reload|say|switch|come|add|queue|skip|enable|disable|shuffle|repeat|loop|hide|mute|unmute|take|find|hang|lock|shut|restart|resume|watch|invite|visit|leave|join|post|gift|throw|let|cheer)\b/i;
   function clean(text) {
     let t = String(text).trim().replace(/[„“”"»«]/g, '').replace(/’/g, "'").replace(/\s+/g, ' ').replace(/[.!?…\s]+$/g, '').replace(/^[,.\-–:;!?\s]+/, ''), p;
     do { p = t; t = t.replace(/^(?:hey|hello|hi|okay|ok|so|well|um+|uh+|and|then|now|yes|yeah|alright)[,\s]+(?=\S+\s)/i, '').replace(/^(?:can|could|would|will) you (?:please |just |maybe |quickly )*/i, '').replace(/^(?:i(?:'d| would) like (?:you )?to|i want (?:you )?to|i need you to|please|just|go ahead and|let's)[,\s]+/i, ''); } while (p !== t);
@@ -21,6 +21,7 @@ module.exports = ({ SITES, SEARCH, cap }) => {
   function one(raw, ctx) {
     const t = clean(raw), l = t.toLowerCase(); let m; if (!t) return null; const R = (re) => (m = t.match(re));
     if (ctx.custom?.length) { const b = best(t, ctx.custom, (c) => c.phrase.split('|')); if (b && b.score >= 0.84) return { i: 'custom', cmd: b.item }; }
+    { const p = plus.en(t, ctx, { dur }); if (p) return p; }
     const S = (a, o) => ({ i: 'slime', a, ...o });
     // ---- Slime ----
     if (/^(?:stop|cancel|never ?mind|forget it|abort|nothing|leave it)$/.test(l)) return { i: 'cancel' };

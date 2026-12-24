@@ -15,6 +15,10 @@ const DEFAULTS = {
   replyMode: 'voice', voice: '', voiceRate: 1.1, voicePitch: 1.5, voiceVolume: 0.8, sfxVolume: 0.3, outId: 'default', bubbles: true,
   // Dienste
   dcConfirmMsg: true, dcConfirmCall: false, contacts: [], musicApp: 'spotify', searchEngine: 'google', city: '', commands: [],
+  // Freunde
+  partyCode: '', partyId: '', partyName: '', partyStatus: true, partyPlace: 'near', partyPost: true, partyVoice: true, partyPlay: true,
+  // Twitch, Jahreszeiten, Zocken
+  chatConfirm: false, twWatch: [], seasons: true, gameAuto: true,
   // KI
   aiOn: false, aiKey: '',
 };
@@ -23,7 +27,7 @@ class Settings {
   merge(o) { for (const k in o) { const d = DEFAULTS[k]; if (d === undefined || o[k] === null || typeof o[k] !== typeof d || Array.isArray(o[k]) !== Array.isArray(d) || (typeof d === 'number' && !Number.isFinite(o[k]))) continue; this.data[k] = o[k]; } }
   set(o) { this.merge(o); clearTimeout(this.timer); this.timer = setTimeout(() => this.save(), 250); }
   save() { clearTimeout(this.timer); const t = this.file + '.tmp'; fs.writeFileSync(t, JSON.stringify(this.data, null, 2)); fs.renameSync(t, this.file); }
-  reset() { const keep = { aiKey: this.data.aiKey, contacts: this.data.contacts, commands: this.data.commands, language: this.data.language, firstRun: false }; this.data = { ...structuredClone(DEFAULTS), ...keep }; this.save(); }
+  reset() { const keep = { aiKey: this.data.aiKey, contacts: this.data.contacts, commands: this.data.commands, partyCode: this.data.partyCode, partyId: this.data.partyId, partyName: this.data.partyName, twWatch: this.data.twWatch, language: this.data.language, firstRun: false }; this.data = { ...structuredClone(DEFAULTS), ...keep }; this.save(); }
 }
 const store = (name, def) => { const f = path.join(DIR, name + '.json'); let v = def; try { v = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { /* neu */ } return { get: () => v, set: (n) => { v = n; fs.writeFileSync(f, JSON.stringify(v, null, 1)); } }; };
 module.exports = { Settings, DEFAULTS, DIR, store };

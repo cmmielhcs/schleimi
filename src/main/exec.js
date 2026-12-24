@@ -2,12 +2,12 @@
 // Führt erkannte Befehle aus und lässt den Schleim passend dazu reagieren.
 const { shell, app, clipboard, desktopCapturer, screen } = require('electron'); const fs = require('fs'), path = require('path'), os = require('os'); const { execFile } = require('child_process');
 const helper = require('./helper'), nlu = require('./nlu'), { best, sim } = require('./fuzzy'), { store } = require('./settings');
-const apps = require('./actions/apps'), music = require('./actions/music'), discord = require('./actions/discord'), web = require('./actions/web'), misc = require('./actions/misc');
+const apps = require('./actions/apps'), music = require('./actions/music'), discord = require('./actions/discord'), web = require('./actions/web'), sites = require('./actions/sites'), misc = require('./actions/misc');
 const pick = (a) => a[(Math.random() * a.length) | 0], notes = store('notizen', []), timers = store('timer', []); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PROTECTED = /^(?:explorer|dwm|winlogon|csrss|lsass|services|svchost|system|textinputhost)$/i;
 
 module.exports = (M) => {
-  const C = () => M.settings.data; const ctx = () => ({ apps: apps.list(), contacts: [...C().contacts.filter((c) => c.name).map((c) => c.name), ...discord.contacts()], custom: C().commands.filter((c) => c.phrase && c.value), playlists: music.known(), lang: C().language, now: new Date() }), en = () => C().language === 'en', BY = () => (en() ? ' by ' : ' von ');
+  const C = () => M.settings.data; const ctx = () => ({ apps: apps.list(), contacts: [...C().contacts.filter((c) => c.name).map((c) => c.name), ...discord.contacts()], custom: C().commands.filter((c) => c.phrase && c.value), playlists: music.known(), party: M.party.names(), channels: sites.known(), teaching: M.teach.active(), lang: C().language, now: new Date() }), en = () => C().language === 'en', BY = () => (en() ? ' by ' : ' von ');
   const say = (t, o) => M.say(t, o), act = (n, o) => M.slime('play', n, o); let last = '';
 
   // ---- Timer ----
@@ -33,9 +33,27 @@ module.exports = (M) => {
     M.hideOverlays(true); await sleep(180); try { const d = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()), s = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) } }); const i = (s.find((x) => x.display_id === String(d.id)) || s[0]).thumbnail, dir = path.join(app.getPath('pictures'), 'Schleimi'); fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, `Screenshot ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`); fs.writeFileSync(f, i.toPNG()); clipboard.writeImage(i); } finally { M.hideOverlays(false); }
   }
 
+  // ---- Twitch, YouTube, Party ----
+  const SITE = M.party.SITE, esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), noVideo = () => { act('sad'); say('Ich sehe gerade kein YouTube oder Twitch im Browser.'); };
+  const ago = (t) => { const d = Math.floor((Date.now() - t) / 864e5), h = Math.floor((Date.now() - t) / 36e5); return !t ? '' : h < 1 ? M.T('gerade eben') : h < 24 ? M.T(`vor ${h} Stunden`) : d === 1 ? M.T('gestern') : M.T(`vor ${d} Tagen`); };
+  const need = (who) => { const f = M.party.find(who); if (!f) { act('tilt'); say(who ? `${who} ist gerade nicht in der Party.` : 'Gerade ist niemand aus deiner Party online.'); } return f; };
+  async function twitch(name) { const c = await sites.twChannel(name); if (c) return c; act('sad'); if (await M.confirm(`Den Kanal ${name} finde ich auf Twitch nicht. Soll ich danach suchen?`)) shell.openExternal('https://www.twitch.tv/search?term=' + encodeURIComponent(name)); return null; }
+  async function chat(a) {
+    if (!a.text) return M.askText('Was soll ich in den Chat schreiben?', (t) => run({ ...a, text: t })); const text = a.text[0].toUpperCase() + a.text.slice(1), t0 = Date.now(), stopped = () => (M.stopAt || 0) > t0; act('search', { dur: 6 }); let c = null, w = null;
+    if (a.ch) { c = await twitch(a.ch); if (!c) return; } else if (!(await sites.win(/twitch|youtube/i))) return say('Sag mir dazu, bei welchem Kanal ich schreiben soll.');
+    if ((C().chatConfirm || M.brain.active()) && !(await M.confirm(c ? `Bei ${c.name} im Chat: „${text}“ – abschicken?` : `Im Chat: „${text}“ – abschicken?`))) return say('Okay, nicht gesendet.'); if (!C().chatConfirm) say(c ? `Ich schreibe bei ${c.name}: „${text}“` : `Ich schreibe in den Chat: „${text}“`);
+    const re = c && new RegExp(`^(?:\\(\\d+\\) )?${esc(c.name)}\\b.*twitch`, 'i'); if (c) { w = await sites.win(re); const f = w && sites.media(await sites.url(w)); if (!w || f?.id !== c.id) { await shell.openExternal('https://www.twitch.tv/' + c.id); w = await sites.win(re, 20000); await sleep(1500); } } else w = await sites.win(/twitch|youtube/i);
+    if (stopped()) return say('Okay, nicht gesendet.'); if (!w) return say('Der Stream ist nicht aufgegangen.'); const r = await sites.chat(w, text, stopped);
+    if (r === 'ok') { act('mail'); return say('Steht im Chat!'); } act('sad'); return say({ login: 'Melde dich im Browser bei Twitch an, dann kann ich dort schreiben.', regeln: 'Der Kanal hat Chatregeln. Lies sie kurz und bestätige sie, dann sag es mir nochmal.', stop: 'Okay, nicht gesendet.', leer: 'Diesen Text kann ich nicht in den Chat schreiben.', nofield: 'Ich finde hier kein Chatfeld. Vielleicht dürfen nur Follower oder Abonnenten schreiben.', fokus: 'Ich kam nicht ins Chatfeld. Lass die Maus kurz los und sag es nochmal.' }[r]);
+  }
+  async function watchWhat(q) { // Video oder Stream für das gemeinsame Schauen finden
+    if (!q) return sites.current(); const x = nlu.parse(q, ctx())[0], y = x?.i === 'unknown' ? nlu.parse((en() ? 'play ' : 'spiele ') + q, ctx())[0] : x; if (y?.i === 'yt.latest') { const v = await sites.ytLatest(y.ch); return v && { s: 'yt', id: v.id }; }
+    const m = q.match(/^(?:den |the )?(?:stream|twitch)(?: von| of| from)? (.+)$/i) || q.match(/^(.+?)(?: auf| on) twitch$/i); if (m || y?.i === 'tw.open') { const c = await sites.twChannel(m ? m[1] : y.ch); return c && { s: 'tw', id: c.id }; } const v = await sites.ytSearch(q); return v && { s: 'yt', id: v.id };
+  }
+
   async function run(a) {
     switch (a.i) {
-      case 'custom': { const c = a.cmd; act('launch'); if (c.kind === 'url') { if (!/^[a-z][\w+.-]*:/i.test(c.value)) c.value = 'https://' + c.value; return shell.openExternal(c.value); } if (c.kind === 'app') return openWhat({ q: c.value }); if (c.kind === 'type') return helper.call('type', { text: c.value }, 60000); if (c.kind === 'say') return say(c.value); if (c.kind === 'chain') { for (const p of c.value.split(/\s*;\s*/)) for (const x of nlu.parse(p, { ...ctx(), custom: [] })) { await run(x); await sleep(500); } return; } return shell.openPath(c.value); }
+      case 'custom': { const c = a.cmd; act('launch'); if (c.kind === 'url') { if (!/^[a-z][\w+.-]*:/i.test(c.value)) c.value = 'https://' + c.value; return shell.openExternal(c.value); } if (c.kind === 'app') return openWhat({ q: c.value }); if (c.kind === 'type') return helper.call('type', { text: c.value }, 60000); if (c.kind === 'say') return say(c.value); if (c.kind === 'steps') return M.teach.play(c.value); if (c.kind === 'chain') { for (const p of c.value.split(/\s*;\s*/)) for (const x of nlu.parse(p, { ...ctx(), custom: [] })) { await run(x); await sleep(500); } return; } return shell.openPath(c.value); }
       case 'cancel': M.cancel(); return say('Okay!');
       case 'hello': act('wave'); return say(pick(['Hallöchen!', 'Hi! Schön, dass du da bist!', 'Blubb! Hallo!']));
       case 'thanks': act('love'); return say(pick(['Gerne!', 'Immer doch!', 'Für dich mach ich das gern.']));
@@ -52,6 +70,41 @@ module.exports = (M) => {
       case 'slime': { if (a.a === 'show' && !M.hiding) say('Ich bin doch hier!'); else if (a.a === 'show') say(pick(['Da bin ich wieder!', 'Kuckuck!', 'Hast du mich vermisst?'])); if (a.a === 'hide') say(pick(['Du findest mich nie!', 'Zähl bis zehn!', 'Und weg bin ich!']), { ms: 1800 });
         const f = { sleep: 'Gute Nacht!', stay: 'Ich bleib hier.', follow: 'Ich komme mit!', free: 'Juhu!', come: 'Bin schon unterwegs!' }[a.a]; if (f) say(f); if (['sleep', 'wake', 'come', 'follow', 'stay', 'free', 'display', 'window', 'hide', 'show'].includes(a.a)) return M.slime(a.a, a.dir || 0); return act(a.a, { food: a.food }); }
       case 'look': { const o = {}; if (a.size) o.size = Math.max(28, Math.min(120, Math.round(C().size * a.size))); if (a.skin) o.skin = a.skin; if (a.hat) o.hat = a.hat === 'random' ? pick(['crown', 'tophat', 'party', 'wizard', 'santa', 'cap']) : a.hat; M.settings.set(o); M.applySettings(); act('joy'); return; }
+
+      case 'site.tell': act('wave'); if (await M.confirm('Meine Webseite ist cmmielhcs.github.io/schleimi. Soll ich sie öffnen?')) return shell.openExternal(SITE); return say('Okay! Sag „schick Tom deine Webseite“, wenn ich sie jemandem schicken soll.');
+      case 'site.open': act('launch'); say('Das ist meine Webseite!'); return shell.openExternal(SITE);
+      case 'site.copy': clipboard.writeText(SITE); act('mail'); return say('Der Link zu meiner Webseite ist in deiner Zwischenablage.');
+      case 'site.send': return run({ i: 'dc.msg', who: a.who, text: en() ? `This is Schleimi, my desktop slime! You can download him here: ${SITE}` : `Das ist Schleimi, mein Desktop-Schleim! Hier kannst du ihn herunterladen: ${SITE}` });
+
+      case 'party.invite': { if (!C().partyName) return M.askText('Wie heißt du? Dann wissen deine Freunde, wer du bist.', (t) => (M.party.name(t) ? run(a) : undefined)); if (a.who) return run({ i: 'dc.msg', who: a.who, text: en() ? `Join my Schleimi party! Our slimes will sit side by side on both screens. ${M.party.link(M.party.ensure())}` : M.party.invitation() }); M.party.copy(); act('joy'); return say('Die Einladung ist in deiner Zwischenablage. Schick sie deinen Freunden, oder sag „lade Tom ein“.', { ms: 9000 }); }
+      case 'party.join': { const c = require('./net').findCode(clipboard.readText()); if (c) return M.party.join(c); say('Kopiere zuerst die Einladung deines Freundes, oder gib den Code hier ein.'); return M.openSettings('freunde'); }
+      case 'party.leave': if (!C().partyCode) return say('Du bist gerade in keiner Party.'); if (!(await M.confirm('Möchtest du die Party wirklich verlassen?'))) return say('Okay, wir bleiben.'); M.party.leave(); act('bye'); return say('Du hast die Party verlassen.');
+      case 'party.who': { const l = a.who ? [need(a.who)].filter(Boolean) : M.party.list(); if (!l.length) return a.who ? undefined : say(C().partyCode ? 'Gerade ist niemand aus deiner Party online.' : 'Du hast noch keine Party. Sag „lade Tom ein“, dann starte ich eine.'); act('wave'); return say(l.map((f) => M.T(f.st.g && f.st.m ? `${f.n} spielt ${f.st.g} und hört ${f.st.m}.` : f.st.g ? `${f.n} spielt ${f.st.g}.` : f.st.m ? `${f.n} hört ${f.st.m}.` : `${f.n} ist online.`)).join(' '), { ms: 9000 }); }
+      case 'party.post': { if (!a.who) { if (!M.party.names().length) return need(); M.party.post(null, a.text); act('mail'); return say('Alle in der Party sehen es jetzt.'); } const f = need(a.who); if (!f) return; M.party.post(f, a.text); act('mail'); return say(`Mein Schleimfreund bei ${f.n} sagt es gerade.`); }
+      case 'party.gift': { if (!a.who) { if (!M.party.names().length) return need(); M.party.gift(null, a.item); return say('Für alle!'); } const f = need(a.who); if (!f) return; M.party.gift(f, a.item); return say(`${f.n} bekommt ${M.T(M.party.what(a.item) || 'ein Geschenk')}!`); }
+      case 'party.duo': { if (!a.who && !M.party.names().length && a.k === 'dance') return act('dance'); const f = need(a.who); return f && M.party.duo(f, a.k); }
+      case 'party.watch': { const f = need(a.who); if (!f) return; act('search', { dur: 5 }); const m = await watchWhat(a.q); if (!m) return say(a.q ? `Zu ${a.q} finde ich kein Video.` : 'Öffne zuerst ein YouTube-Video oder einen Twitch-Stream.'); M.party.watch(f, m); return say(`Ich frage ${f.n}. Sobald die Antwort da ist, geht es bei euch gleichzeitig los.`); }
+
+      case 'tw.open': { act('search', { dur: 4 }); const c = await twitch(a.ch); if (!c) return; act('launch'); say(`Ich öffne den Stream von ${c.name}.`); return shell.openExternal('https://www.twitch.tv/' + c.id); }
+      case 'tw.live': { act('search', { dur: 4 }); if (a.ch) { const c = await twitch(a.ch); if (!c) return; if (!(await sites.twLive(c.id))) return say(`${c.name} ist gerade nicht live.`); if (await M.confirm(`Ja, ${c.name} ist live! Soll ich den Stream öffnen?`)) return shell.openExternal('https://www.twitch.tv/' + c.id); return; }
+        const l = [...new Map([...C().twWatch, ...sites.twKnown()].map((c) => [c.id, c])).values()].slice(0, 25); if (!l.length) { say('Ich kenne deine Kanäle noch nicht. Ich zeig dir die, denen du folgst.'); return shell.openExternal('https://www.twitch.tv/directory/following/live'); } const r = await Promise.all(l.map((c) => sites.twLive(c.id).catch(() => false))), on = l.filter((_, i) => r[i]).map((c) => c.name); return say(on.length ? `Gerade live: ${on.join(', ')}.` : 'Von deinen Kanälen ist gerade niemand live.', { ms: 9000 }); }
+      case 'tw.watch': { const c = await twitch(a.ch); if (!c) return; const l = C().twWatch.filter((x) => x.id !== c.id); M.settings.set({ twWatch: a.on ? [...l, { id: c.id, name: c.name }].slice(-30) : l }); M.applySettings(); act('joy'); return say(a.on ? `Mach ich! Ich sag dir Bescheid, sobald ${c.name} live ist.` : `Okay, ich melde mich bei ${c.name} nicht mehr.`); }
+      case 'chat': return chat(a);
+      case 'yt.latest': { act('search', { dur: 8 }); const v = await sites.ytLatest(a.ch); if (!v) { act('sad'); return say(`Den YouTube-Kanal ${a.ch} finde ich nicht.`); } act('launch'); say(`Das neueste Video von ${v.channel}: ${v.title}`, { ms: 8000 }); return shell.openExternal(v.url); }
+      case 'yt.news': { act('search', { dur: 8 }); const v = await sites.ytLatest(a.ch); if (!v) { act('sad'); return say(`Den YouTube-Kanal ${a.ch} finde ich nicht.`); } const t = ago(v.at); if (await M.confirm(t ? `Das neueste Video von ${v.channel} kam ${t}: „${v.title}“. Soll ich es anmachen?` : `Das neueste Video von ${v.channel} heißt „${v.title}“. Soll ich es anmachen?`)) { act('launch'); return shell.openExternal(v.url); } return; }
+      case 'yt.seek': { const r = await sites.seek(a.sec); return r === null ? noVideo() : r ? act('work', { dur: 1 }) : say('Ich kam nicht an das Video heran. Klick es einmal an und sag es nochmal.'); }
+      case 'yt.intro': { const r = await sites.skipIntro(); return r === null ? noVideo() : !r ? say('Ich kam nicht an das Video heran. Klick es einmal an und sag es nochmal.') : say(r.found ? 'Intro übersprungen!' : 'Ich weiß nicht, wie lang das Intro ist, also springe ich 30 Sekunden vor.', { quiet: r.found }); }
+      case 'yt.speed': { const r = await sites.speed(a.v); return r === null ? noVideo() : r ? say(`Geschwindigkeit ${r.toLocaleString(en() ? 'en-US' : 'de-DE')}.`) : say('Ich kam nicht an das Video heran. Klick es einmal an und sag es nochmal.'); }
+      case 'yt.cc': return (await sites.captions()) === null ? noVideo() : act('work', { dur: 1 });
+      case 'vid.full': return (await sites.full()) === null ? noVideo() : act('work', { dur: 1 });
+      case 'vid.quality': { act('work', { dur: 3 }); const r = await sites.quality(a.q); return r === null ? noVideo() : say(r ? `Qualität ${r}.` : 'Die Qualität konnte ich hier nicht umstellen.'); }
+
+      case 'teach.start': return M.teach.start(); case 'teach.done': return M.teach.finish(true);
+      case 'gaming': M.noAuto = M.gaming === 'auto' && !a.on ? (M.party.status().g || 'x') : ''; return M.fun.gaming(a.on); case 'cheer': return M.fun.cheer(a.win);
+      case 'level': { const i = M.fun.info(), n = i.rewards.find((r) => r.lv > i.level); act('joy'); return say(n ? `Ich bin Level ${i.level}. Noch ${i.to - i.xp} Punkte bis Level ${i.level + 1}. Als Nächstes gibt es: ${M.T(n.name)} ab Level ${n.lv}.` : `Ich bin Level ${i.level} und habe schon alles freigeschaltet!`, { ms: 9000 }); }
+      case 'sky': M.fun.sky(a.k, a.k === 'snow' ? 40000 : 15000); act(a.k === 'snow' ? 'joy' : 'cheer'); return say(a.k === 'snow' ? 'Es schneit!' : 'Achtung, Feuerwerk!');
+      case 'trick': { const lv = M.fun.info().rewards.find((r) => r.id === a.a)?.lv || 0; if (M.fun.level() < lv) { act('tilt'); return say(`Das lerne ich erst mit Level ${lv}. Ich bin Level ${M.fun.level()}.`); } return act(a.a); }
+      case 'mini': return M.fun.mini(a.k, a.who);
 
       case 'open': return openWhat(a);
       case 'url': act('launch'); say('Ich öffne die Seite.'); return shell.openExternal(a.url);
@@ -110,7 +163,7 @@ module.exports = (M) => {
   }
   async function handle(text) {
     last = text; const list = nlu.parse(text, ctx()); M.log({ text, did: list.map((x) => x.i + (x.guess ? ' ≈' : '')).join(', ') });
-    for (const a of list) { try { await run(a); } catch (e) { M.log({ text: 'Fehler: ' + e.message, did: a.i }); act('sad'); say(`Ups, das hat nicht geklappt. ${/Discord|gefunden|Helfer/.test(e.message) ? e.message : ''}`); break; } if (list.length > 1) await sleep(700); }
+    let ok = 0; for (const a of list) { try { await run(a); if (!['unknown', 'question', 'cancel'].includes(a.i)) ok = 1; } catch (e) { M.log({ text: 'Fehler: ' + e.message, did: a.i }); act('sad'); say(`Ups, das hat nicht geklappt. ${/Discord|gefunden|Helfer/.test(e.message) ? e.message : ''}`); break; } if (list.length > 1) await sleep(700); } if (ok) M.gain(4);
   }
   arm(); return { handle, run, ctx, notes, timers };
 };

@@ -13,6 +13,7 @@
   <a class="btn small" href="https://github.com/cmmielhcs/schleimi">GitHub</a>
   <div class="lang" role="group" aria-label="Sprache / Language"><button type="button" data-lang="de" lang="de">Deutsch</button><button type="button" data-lang="en" lang="en">English</button></div>
 </header>
+<div id="join" hidden><p data-en="A friend invited you to a Schleimi party!">Ein Freund hat dich in seine Schleimi-Party eingeladen!</p><a class="btn go" id="joingo" data-en="Join the party">Party beitreten</a><p class="fine" data-en="Don't have Schleimi yet? Download him first, then press the button again.">Du hast Schleimi noch nicht? Lade ihn zuerst herunter und drück den Knopf danach nochmal.</p></div>
 <main>
 <section class="hero" data-skin="mint">
   <h1 aria-label="Schleimi"><span aria-hidden="true">S</span><span aria-hidden="true">c</span><span aria-hidden="true">h</span><span aria-hidden="true">l</span><span aria-hidden="true">e</span><span aria-hidden="true">i</span><span aria-hidden="true">m</span><span aria-hidden="true">i</span></h1>
@@ -45,7 +46,7 @@
       <h3>Discord</h3><p data-en="Calls friends and writes messages in your normal Discord app. He asks first, and you just say yes or no.">Ruft Freunde an und schreibt Nachrichten in deiner normalen Discord-App. Vorher fragt er nach, und du sagst einfach Ja oder Nein.</p>
       <ul><li><button type="button" data-en="Call Lena">Ruf Lena an</button></li><li><button type="button" data-en="Tell Lena I'll be late">Schreib Lena, dass ich später komme</button></li></ul></article>
     <article class="win w-web" data-ledge data-act="search"><div class="art" aria-hidden="true"><div class="page"><i></i><i></i><i></i><em></em><svg class="ptr" viewBox="0 0 24 24"><path d="M4 2l15 11-7 1-4 7z"/></svg></div></div>
-      <h3 data-en="Browser">Browser</h3><p data-en="Searches, opens pages, clicks, scrolls and fills in text fields. All hands-free.">Sucht, öffnet Seiten, klickt, scrollt und füllt Textfelder aus. Alles ohne Hände.</p>
+      <h3 data-en="Browser">Browser</h3><p data-en="Plays the newest video of a channel, writes in Twitch chat, tells you when a streamer goes live. Show him something once and he repeats it.">Macht das neueste Video eines Kanals an, schreibt in den Twitch-Chat und sagt Bescheid, wenn jemand live geht. Mach ihm etwas einmal vor, dann wiederholt er es.</p>
       <ul><li><button type="button" data-en="Search YouTube for cat videos">Such auf YouTube nach Katzenvideos</button></li><li><button type="button" data-en="Click the first video">Klick auf das erste Video</button></li></ul></article>
     <article class="win w-game" data-ledge data-act="launch"><div class="art" aria-hidden="true"><div class="tiles"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <h3 data-en="Games and apps">Spiele und Apps</h3><p data-en="Finds what's installed and starts it, even if he misheard the name.">Findet, was installiert ist, und startet es, auch wenn er den Namen falsch verstanden hat.</p>
@@ -54,6 +55,13 @@
       <h3 data-en="Your PC">Dein PC</h3><p data-en="Volume, screenshots, locking, shutting down, weather, maths. You can also build your own commands and chains.">Lautstärke, Screenshots, Sperren, Herunterfahren, Wetter, Rechnen. Eigene Befehle und ganze Befehlsketten baust du dir selbst.</p>
       <ul><li><button type="button" data-en="Volume to 30 percent">Lautstärke auf 30 Prozent</button></li><li><button type="button" data-en="Take a screenshot">Mach einen Screenshot</button></li></ul></article>
   </div>
+</section>
+
+<section class="pals" data-skin="green">
+  <h2 data-en="Better with friends">Mit Freunden noch besser</h2>
+  <p class="lead" data-en="Invite a friend and your slimes sit side by side, on both screens at once, with their own colours, sizes and hats.">Lade einen Freund ein, dann sitzen eure Schleime nebeneinander, auf beiden Bildschirmen gleichzeitig, mit ihrer Farbe, Größe und ihrem Hut.</p>
+  <canvas id="pals" role="img" aria-label="Drei Schleime nebeneinander"></canvas>
+  <ul class="plain"><li data-en="Play tag and ball, dance, cuddle, give presents">Fangen, Ball spielen, tanzen, kuscheln, schenken</li><li data-en="Send speech bubbles that the other slime says out loud">Sprechblasen schicken, die der andere Schleim vorliest</li><li data-en="Watch YouTube or Twitch at the same moment">YouTube oder Twitch im selben Moment schauen</li><li data-en="Rock paper scissors, quiz and hide and seek against each other">Schere, Stein, Papier, Quiz und Verstecken gegeneinander</li></ul>
 </section>
 
 <section class="dress" data-skin="blue">
@@ -67,11 +75,11 @@
   <h2 data-en="What he hears stays with you">Was er hört, bleibt bei dir</h2>
   <dl>
     <div><dt data-en="Your voice never leaves the PC">Deine Stimme verlässt den PC nicht</dt><dd data-en="Speech recognition runs entirely on your computer. You choose whether he always listens for his name or only while you hold a key.">Die Spracherkennung läuft komplett auf deinem Rechner. Du entscheidest, ob er immer auf seinen Namen hört oder nur, solange du eine Taste hältst.</dd></div>
-    <div><dt data-en="He asks first">Er fragt vorher</dt><dd data-en="Before he calls someone, sends a message or shuts down the PC, he waits for your yes.">Bevor er jemanden anruft, eine Nachricht abschickt oder den PC herunterfährt, wartet er auf dein Ja.</dd></div>
+    <div><dt data-en="He asks first">Er fragt vorher</dt><dd data-en="Before he calls someone on Discord, sends a message there or shuts down the PC, he waits for your yes. For Twitch chat you can switch the question on.">Bevor er auf Discord jemanden anruft, dort eine Nachricht abschickt oder den PC herunterfährt, wartet er auf dein Ja. Für den Twitch-Chat kannst du die Rückfrage einschalten.</dd></div>
     <div><dt data-en="No passwords">Keine Passwörter</dt><dd data-en="He uses your apps the way you do. He never needs your Discord or Spotify login.">Er bedient deine Apps so wie du. Deine Zugangsdaten für Discord oder Spotify braucht er nie.</dd></div>
     <div><dt data-en="Anyone can check">Jeder kann nachsehen</dt><dd><span data-en="Schleimi is open source.">Schleimi ist Open Source.</span> <a href="https://github.com/cmmielhcs/schleimi" data-en="Look at the code">Schau dir den Code an</a></dd></div>
   </dl>
-  <p class="fine" data-en="He needs the internet for things like weather, finding songs and updates. The optional AI brain is off by default. If you turn it on with your own key, your sentences go to Anthropic as text.">Für Wetter, Songsuche und Updates braucht er das Internet. Das freiwillige KI-Gehirn ist ab Werk aus. Schaltest du es mit eigenem Schlüssel ein, gehen deine Sätze als Text an Anthropic.</p>
+  <p class="fine" data-en="He needs the internet for things like weather, finding songs, updates and parties. In a party your slime's look, movement and status are sent encrypted, never your screen. The optional AI brain is off by default. If you turn it on with your own key, your sentences go to Anthropic as text.">Für Wetter, Songsuche, Updates und Partys braucht er das Internet. In einer Party werden Aussehen, Bewegung und Status deines Schleims verschlüsselt übertragen, nie dein Bildschirm. Das freiwillige KI-Gehirn ist ab Werk aus. Schaltest du es mit eigenem Schlüssel ein, gehen deine Sätze als Text an Anthropic.</p>
 </section>
 
 <section class="load" data-skin="purple" id="download">

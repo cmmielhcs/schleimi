@@ -39,6 +39,7 @@ static class Helper
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] static extern uint SendInput(uint n, INPUT[] i, int cb);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint c, uint t);
     [DllImport("user32.dll")] static extern short VkKeyScan(char c);
@@ -300,6 +301,55 @@ static class Helper
         return e.Current.Name ?? "";
     }
 
+    // ---------- Vormachen und merken: nur Klicks und fertige Feldinhalte, nie Tasten und nie Passwörter ----------
+    static volatile bool recOn = false;
+    static bool IsEdit(AutomationElement e) { var c = e.Current.ControlType; return c == ControlType.Edit || c == ControlType.ComboBox; }
+    static string EditText(AutomationElement e) { object p; if (e.TryGetCurrentPattern(ValuePattern.Pattern, out p)) return ((ValuePattern)p).Current.Value ?? ""; return ""; }
+    static void RecordLoop()
+    {
+        bool was = false, wasE = false; AutomationElement ed = null; string first = "", val = ""; int n = 0;
+        Action<bool> flush = delegate(bool enter)
+        {
+            if (ed == null) return;
+            if (val.Length > 0 && val != first)
+                try { Send(D("event", "rec", "k", "input", "n", ed.Current.Name ?? "", "a", ed.Current.AutomationId ?? "", "v", val, "enter", enter, "p", ProcName((uint)ed.Current.ProcessId))); } catch { }
+            first = val; if (enter) { first = ""; val = ""; }
+        };
+        while (true)
+        {
+            if (!recOn) { if (ed != null) { flush(false); ed = null; } was = wasE = true; Thread.Sleep(120); continue; }
+            bool d = (GetAsyncKeyState(1) & 0x8000) != 0, e = (GetAsyncKeyState(13) & 0x8000) != 0;
+            try
+            {
+                if (e && !wasE) flush(true);
+                if (d && !was)
+                {
+                    POINT pt; GetCursorPos(out pt); var x = AutomationElement.FromPoint(new System.Windows.Point(pt.X, pt.Y));
+                    for (int k = 0; k < 7 && x != null; k++) { if (Array.IndexOf(Interesting, x.Current.ControlType) >= 0 && !string.IsNullOrEmpty(x.Current.Name)) break; x = TreeWalker.ControlViewWalker.GetParent(x); }
+                    if (x != null && x.Current.ControlType != ControlType.Document)
+                    {
+                        flush(false);
+                        if (Array.IndexOf(Interesting, x.Current.ControlType) >= 0 && !string.IsNullOrEmpty(x.Current.Name))
+                            Send(D("event", "rec", "k", x.Current.IsPassword ? "pw" : "click", "n", x.Current.Name, "a", x.Current.AutomationId ?? "", "c", x.Current.ControlType.ProgrammaticName.Replace("ControlType.", ""), "p", ProcName((uint)x.Current.ProcessId)));
+                    }
+                }
+                if (++n % 9 == 0)
+                {
+                    var f = AutomationElement.FocusedElement;
+                    if (f != null && IsEdit(f))
+                    {
+                        if (f.Current.IsPassword) { flush(false); ed = null; }
+                        else if (ed == null || !Automation.Compare(f, ed)) { flush(false); ed = f; first = val = EditText(f); }
+                        else { string v = EditText(ed); if (v.Length > 0) val = v; }
+                    }
+                    else if (ed != null) { flush(false); ed = null; }
+                }
+            }
+            catch { }
+            was = d; wasE = e; Thread.Sleep(10);
+        }
+    }
+
     // ---------- Befehle ----------
     static long L(Dictionary<string, object> m, string k) { return Convert.ToInt64(m[k]); }
     static int[] Ints(object o) { var l = new List<int>(); foreach (var x in (System.Collections.IEnumerable)o) l.Add(Convert.ToInt32(x)); return l.ToArray(); }
@@ -312,6 +362,7 @@ static class Helper
             case "init": parentPid = (int)L(m, "pid"); return true;
             case "watch": watchMs = (int)L(m, "ms"); return true;
             case "keys": watchKeys = Ints(m["vks"]); return true;
+            case "record": recOn = (bool)m["on"]; return true;
             case "meter": meterOn = (bool)m["on"]; return true;
             case "windows": return Windows(true);
             case "foreground": { var h = GetForegroundWindow(); uint pid; GetWindowThreadProcessId(h, out pid); return D("h", h.ToInt64(), "t", Title(h), "p", ProcName(pid)); }
@@ -356,7 +407,7 @@ static class Helper
         var enc = new UTF8Encoding(false);
         stdout = new StreamWriter(Console.OpenStandardOutput(), enc);
         var stdin = new StreamReader(Console.OpenStandardInput(), enc);
-        Spawn(WatchLoop); Spawn(KeyLoop); Spawn(MeterLoop);
+        Spawn(WatchLoop); Spawn(KeyLoop); Spawn(RecordLoop); Spawn(MeterLoop);
         // Langsame Befehle (UI, Tippen) laufen nacheinander in einem eigenen Faden.
         var q = new Queue<Dictionary<string, object>>();
         Spawn(() =>

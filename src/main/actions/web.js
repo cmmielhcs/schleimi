@@ -1,6 +1,7 @@
 'use strict';
 const helper = require('../helper'); const { sim, norm } = require('../fuzzy'); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BROWSERS = new Set(['brave', 'chrome', 'msedge', 'firefox', 'opera', 'vivaldi', 'arc', 'chromium', 'zen', 'librewolf']);
+if (process.env.SCHLEIMI_TEST) BROWSERS.add('electron'); const isBrowser = (w) => BROWSERS.has(w.p.toLowerCase());
 const CLICK = new Set(['Button', 'Hyperlink', 'ListItem', 'TreeItem', 'MenuItem', 'TabItem', 'CheckBox', 'RadioButton', 'ComboBox', 'SplitButton', 'Edit']);
 const DANGER = /kauf|bestell|bezahl|zahlen|buy|purchase|order now|checkout|kasse|pay\b|lösch|delete|entfern|remove|abonn|subscribe|spende|donate|senden|send\b|abschicken|submit|veröffentlich|publish|posten|post\b|kündig|abmelden|log ?out|sign ?out|überweis|transfer|akzeptier|zustimm|accept|agree/i;
 const front = async () => (await helper.call('windows')).find((w) => !w.min);
@@ -29,4 +30,4 @@ async function fill(q, text) {
   if (!(await helper.call('focus', { h: h.w.h }))) return false; if (!(await helper.call('uifocus', { i: h.e.i })) || (await helper.call('foreground')).h !== h.w.h) return false; if (await helper.call('uivalue', { i: h.e.i }).catch(() => '')) await helper.call('combo', { vks: [17, 65] }); await helper.call('type', { text }, 60000); { const has = async () => (await helper.call('uivalue', { i: h.e.i }).catch(() => '')).includes(text.slice(0, 20)); for (let k = 0; k < 8 && !(await has()); k++) await sleep(80); if ((await helper.call('foreground')).h !== h.w.h) return false; } if (/such|search/i.test(q + h.e.n)) { await sleep(120); await helper.call('combo', { vks: [13] }); } return true;
 }
 async function read(max = 700) { const w = await browser(); if (!w) return null; const u = await list(w, true), d = u.findIndex((e) => e.c === 'Document'); const t = u.slice(Math.max(0, d)).filter((e) => e.c === 'Text' && e.n.trim().length > 2).map((e) => e.n.trim()); const long = t.filter((x) => x.length > 45); return { title: w.t, text: (long.length > 2 && max < 2000 ? long : t).join(' ').slice(0, max) }; }
-module.exports = { keys, find, nth, press, fill, read, front, browser, list, DANGER, sleep };
+module.exports = { keys, find, nth, press, fill, read, front, browser, list, DANGER, sleep, isBrowser };

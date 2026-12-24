@@ -20,4 +20,6 @@ async function launch(a) {
   if (/^(?:steam|com\.epicgames\.launcher):\/\//i.test(a.id)) return shell.openExternal(a.id);
   spawn('explorer.exe', ['shell:AppsFolder\\' + a.id], { detached: true, stdio: 'ignore', windowsVerbatimArguments: false }).unref();
 }
-module.exports = { refresh, launch, list: () => apps, find: (q) => (apps.length ? best(q, apps, (a) => a.names) : null) };
+// Welches Spiel gehört zu diesem Fenster? (Name aus der App-Liste oder leer)
+function gameOf(w) { if (!w) return ''; const { norm } = require('../fuzzy'), t = norm(w.t || ''), p = norm(w.p || ''); const g = apps.find((a) => a.game && a.names.some((n) => { n = norm(n); return n.length > 2 && (t === n || t.startsWith(n + ' ') || p.replace(/ /g, '') === n.replace(/ /g, '')); })); return g ? g.name : ''; }
+module.exports = { gameOf, refresh, launch, list: () => apps, find: (q) => (apps.length ? best(q, apps, (a) => a.names) : null) };

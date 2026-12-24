@@ -47,6 +47,7 @@ function dassSatz(s) {
 }
 const cap = (s) => s && s[0].toUpperCase() + s.slice(1);
 
+const plus = require('./nlu-plus');
 // Ein einzelner Befehl. ctx: {apps, contacts, custom, now}
 function one(raw, ctx) {
   let t = verbFirst(clean(raw)), m; const l = t.toLowerCase(); if (!t) return null;
@@ -54,6 +55,7 @@ function one(raw, ctx) {
 
   // Eigene Befehle haben Vorrang
   if (ctx.custom?.length) { const b = best(t, ctx.custom, (c) => c.phrase.split('|')); if (b && b.score >= 0.84) return { i: 'custom', cmd: b.item }; }
+  { const p = plus.de(t, ctx, { dur, dassSatz }); if (p) return p; }
 
   // ---- Schleim selbst ----
   if (/^(?:halt|stopp?|abbrechen|abbruch|vergiss es|egal|lass (?:es|das)|nichts|schon gut)$/.test(l)) return { i: 'cancel' };
@@ -232,17 +234,17 @@ function one(raw, ctx) {
   return null;
 }
 
-const START = /^(?:öffne|starte?|spiele?|schließe?|suche?|google|ruf|schreib|schick|send|klick|tipp|scroll|beende|erinner|stell|mach|zeig|pausier|geh|gib|lies|merk|notier|minimier|setz|tanz|werd|spring|lad|drück|sag|leg|schalt|fahr|wechsel|komm|dreh|füg|pack|wiederhol|aktivier|deaktivier|versteck|shuffle|reih|tu )/i;
-const REST = new Set(['dc.msg', 'type', 'note.add', 'timer.set', 'custom']);
+const START = /^(?:öffne|starte?|spiele?|schließe?|suche?|google|ruf|schreib|schick|send|klick|tipp|scroll|beende|erinner|stell|mach|zeig|pausier|geh|gib|lies|merk|notier|minimier|setz|tanz|werd|spring|lad|drück|sag|leg|schalt|fahr|wechsel|komm|dreh|füg|pack|wiederhol|aktivier|deaktivier|versteck|shuffle|reih|tu |schau|guck|lade?\b|sieh|tritt|verlass|start|hör|frag|schenk|wirf|jubel|spul|überspring|überprüf)/i;
+const REST = new Set(['chat', 'party.post', 'dc.msg', 'type', 'note.add', 'timer.set', 'custom']);
 // Ganzer Satz, auch mehrere Befehle: „öffne Spotify und spiele …“
 function parse(text, ctx = {}) {
   const { one, clean, START, fallback, SPLIT } = ctx.lang === 'en' ? EN : DE; const t = clean(text); if (!t) return [];
   const whole = one(t, ctx); const parts = []; const re = new RegExp(SPLIT.source, 'gi'); let last = 0, m;
   while ((m = re.exec(t))) if (START.test(t.slice(re.lastIndex))) { parts.push(t.slice(last, m.index)); last = re.lastIndex; }
-  parts.push(t.slice(last)); if (parts.length === 1) return whole ? [whole] : fallback(t, ctx);
+  parts.push(t.slice(last)); if (parts.length === 1) { const c = !/^(?:chat|party\.post|dc\.msg)$/.test(whole?.i || '') && t.match(/^(.*twitch.*?|.*youtube.*?)[,;]?\s+((?:schreib|write|type|send|schick)\S*\s.*\bchat\b.*)$/i); if (c) { const l = plus.merge([one(c[1], ctx), one(c[2], ctx)].filter(Boolean)); if (l.some((x) => x.i === 'chat')) return l; } return whole ? [whole] : fallback(t, ctx); }
   const out = []; for (let k = 0; k < parts.length; k++) { const a = one(parts[k], ctx); if (a && REST.has(a.i) && a.i !== 'timer.set') { out.push(one(parts.slice(k).join(ctx.lang === 'en' ? ' and ' : ' und '), ctx) || a); break; } if (a) out.push(a); else return whole ? [whole] : fallback(t, ctx); }
   // „öffne Spotify und spiele X“ ist nur ein Vorgang
-  return out.filter((a, k) => { const n = out[k + 1]; if (a.i === 'open' && n?.i === 'play' && /spot|youtube/i.test(a.q)) { n.app = /spot/i.test(a.q) || sim(a.q, 'spotify') > 0.7 ? 'spotify' : 'youtube'; return false; } if (a.i === 'open' && n?.i === 'play' && sim(a.q, 'spotify') > 0.65) { n.app = 'spotify'; return false; } if (a.i === 'open' && /^(?:den |einen )?browser$|brave|chrome/i.test(a.q) && (n?.i === 'search' || n?.i === 'url')) return false; if (a.i === 'open' && sim(a.q, 'discord') > 0.8 && n?.i?.startsWith('dc.')) return false; if (a.i === 'open' && n?.i === 'search' && !n.e && SEARCH[a.q.toLowerCase()]) { n.e = a.q.toLowerCase(); return false; } return true; });
+  return plus.merge(out).filter((a, k, out) => { const n = out[k + 1]; if (a.i === 'open' && n?.i === 'play' && /spot|youtube/i.test(a.q)) { n.app = /spot/i.test(a.q) || sim(a.q, 'spotify') > 0.7 ? 'spotify' : 'youtube'; return false; } if (a.i === 'open' && n?.i === 'play' && sim(a.q, 'spotify') > 0.65) { n.app = 'spotify'; return false; } if (a.i === 'open' && /^(?:den |einen )?browser$|brave|chrome/i.test(a.q) && (n?.i === 'search' || n?.i === 'url')) return false; if (a.i === 'open' && sim(a.q, 'discord') > 0.8 && n?.i?.startsWith('dc.')) return false; if (a.i === 'open' && n?.i === 'search' && !n.e && SEARCH[a.q.toLowerCase()]) { n.e = a.q.toLowerCase(); return false; } return true; });
 }
 // Nichts erkannt: das Nächstliegende nehmen
 function fallback(t, ctx) {

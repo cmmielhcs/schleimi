@@ -9,6 +9,10 @@ Ein süßer Schleim, der auf deinem Windows-Desktop lebt: echter Weichkörper, h
 - **Musik:** Songs und eigene Playlists auf Spotify, Warteschlange, Shuffle, Wiederholen, YouTube
 - **PC:** Spiele und Apps starten, Browser bedienen, Lautstärke, Timer, Notizen, Wetter
 - **Discord:** anrufen und Nachrichten schreiben, mit Rückfrage und ohne Token
+- **Freunde:** Party per Einladungscode, dann sitzen eure Schleime auf beiden Bildschirmen nebeneinander. Fangen, Tanzen, Geschenke, Sprechblasen, zusammen schauen, Minispiele
+- **Twitch und YouTube:** in den Chat schreiben, neuestes Video eines Kanals, Bescheid bei Livestreams, Vorspulen, Qualität
+- **Eigene Befehle:** einmal im Browser vormachen, danach auf Zuruf wiederholen
+- **Außerdem:** Level mit Belohnungen, Jahreszeiten, Zocker-Modus
 - **Sprachen:** Deutsch und Englisch
 - **Freiwillig:** KI-Gehirn mit eigenem Claude-API-Schlüssel, ab Werk aus
 
@@ -37,6 +41,10 @@ npm start
 `npm run setup` lädt das Sprachmodell (574 MB) und baut den kleinen Windows-Helfer. Die fertige App baust du mit `npm run dist`, sie liegt danach in `dist/Schleimi-win32-x64`. Vorher Schleimi beenden. Den Installer baut `npm run setup-exe` nach `dist-setup/` (Quelle: `installer/Setup.cs`).
 
 Einstellungen: Rechtsklick auf den Schleim. Alle Befehle: Einstellungen > Befehlsliste. Daten: `%USERPROFILE%\.schleimi`.
+
+## Party und Datenschutz
+
+Die Nachrichten einer Party laufen über öffentliche MQTT-Server (EMQX, als Reserve HiveMQ) und sind mit AES-256-GCM verschlüsselt. Der Schlüssel entsteht aus dem Einladungscode und verlässt die beteiligten PCs nicht. Übertragen werden Name, Aussehen, Lage, Aktionen und auf Wunsch der Status (Spiel und Song), nie der Bildschirm. Freunde können keine Befehle auf deinem PC auslösen. Die Suche nach Intros fragt SponsorBlock mit den ersten vier Zeichen eines Hashwerts.
 
 ## Entwickeln
 

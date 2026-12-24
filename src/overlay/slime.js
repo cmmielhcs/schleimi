@@ -1,6 +1,6 @@
 // Verhalten des Schleims: Gefühle, Bewegungen, Leerlauf-Animationen, Reaktionen.
 import { SoftBody, World, N, clamp, lerp } from './sim.js';
-import { ACTS, IDLE } from './acts.js';
+import { ACTS, IDLE, LOCK, SEASON } from './acts.js';
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[(Math.random() * a.length) | 0];
 
 export class Slime {
@@ -22,6 +22,8 @@ export class Slime {
   }
   // Verstecken: an eine zufällige Stelle hüpfen und ganz im Boden versinken, bis man ihn ruft
   hide() { if (this.hiding) return; if (this.act) this.endAct(); this.sleeping = false; this.stay = this.follow = false; this.hiding = 'go'; this.hideAt = this.t; const d = pick(this.cfg.multiMonitor ? this.allowed() : [this.display()]), m = this.body.R * 2; this.goTo(rnd(d.x + m, d.r - m), d.floor, { fast: true }); }
+  // Suchspiel: irgendwo so weit versinken, dass nur noch der Kopf herausschaut
+  seek() { if (this.act) this.endAct(); this.sleeping = this.stay = this.follow = false; this.goal = this.jump = null; const b = this.body, l = this.allowed(), d = pick(l); let x = b.cx; for (let k = 0; k < 9 && Math.abs(x - b.cx) < 380; k++) x = rnd(d.x + b.R * 1.6, d.r - b.R * 1.6); b.place(x, d.floor - b.R * 0.9); this.hiding = 'seek'; this.sink = 1.8; this.deep = 0.62; this.seekAt = this.t; this.hint = this.t + 6; }
   show() { if (!this.hiding) return false; this.hiding = null; this.goal = null; this.act = null; this.nextIdle = this.t + 6; this.outT = 0.3; this.sfx('pop', 0.9); return true; }
   sfx(n, v = 1) { this.out.sfx?.(n, v); }
   setDisplays(list) {
@@ -49,6 +51,7 @@ export class Slime {
 
   // ---- Maus ----
   down() {
+    if (this.hiding === 'seek') { const s = this.t - this.seekAt; this.show(); return this.out.found?.(s); }
     if (this.hiding) { this.hiding = null; this.sink = 0; }
     this.body.startGrab(this.cursor.x, this.cursor.y); this.downAt = [this.t, this.cursor.x, this.cursor.y]; this.goal = null; this.jump = null; this.sink = 0; this.shake = 0;
     if (this.act && !this.act.def.keep) this.endAct(); if (this.sleeping) this.wake(true);
@@ -119,7 +122,7 @@ export class Slime {
   prop(k, u, v, o = {}) { this.props.push({ k, u, v, ...o }); }
 
   idle() {
-    const c = this.cfg, b = this.body; this.nextIdle = this.t + this.pause();
+    if (this.remote || this.duo) { this.nextIdle = this.t + 2; return; } const c = this.cfg, b = this.body; this.nextIdle = this.t + this.pause();
     if (!b.ground) return; if (this.follow) return;
     if (c.sleepAfter && this.userIdle > c.sleepAfter * 60 && !this.music) return this.sleep();
     const move = c.autoMove && !this.stay, r = Math.random(), p = move ? c.activity : 0;
@@ -131,7 +134,7 @@ export class Slime {
       if (pl && Math.random() < 0.7) return this.goTo(rnd(pl.a + b.R, Math.max(pl.a + b.R + 1, pl.b - b.R)), pl.y, { id: pl.id });
       return this.goTo(clamp(b.cx + rnd(-700, 700), d.x + b.R * 1.6, d.r - b.R * 1.6), d.floor);
     }
-    const L = IDLE.filter(([n]) => !this.recent.includes(n) && !(c.idleOff || []).includes(n) && (move || !ACTS[n].move)); if (!L.length) return;
+    const L = IDLE.filter(([n]) => !this.recent.includes(n) && !(c.idleOff || []).includes(n) && (move || !ACTS[n].move) && (LOCK[n] || 0) <= (c.level || 1) && (!SEASON[n] || SEASON[n] === c.season)); if (!L.length) return;
     let s = L.reduce((a, x) => a + x[1], 0) * Math.random(); const n = (L.find((x) => (s -= x[1]) <= 0) || L[0])[0];
     this.recent.push(n); if (this.recent.length > 7) this.recent.shift(); this.play(n);
   }
@@ -145,13 +148,17 @@ export class Slime {
     const dx = this.cursor.x - b.cx, dy = this.cursor.y - b.cy, dist = Math.hypot(dx, dy);
     if (t - this.cursor.moved < 3 && dist < 900 && c.lookCursor) { F.lx = clamp(dx / 260, -1, 1); F.ly = clamp(dy / 260, -1, 1); }
     else { F.lx = Math.sin(t * 0.43) * Math.sin(t * 0.17 + 2) * 0.7; F.ly = Math.sin(t * 0.31) * 0.25; }
+    if (this.gaze) [F.lx, F.ly] = this.gaze;
     b.tx = 1 + Math.sin(t * 2.1) * 0.014; b.ty = 1 - Math.sin(t * 2.1) * 0.022; // Atmen
 
+    if (this.extra) this.props.push(...this.extra); if (this.toss) this.props.push(this.toss);
+    if (c.season && !this.remote && !this.sleeping && this.act?.name !== 'present' && t % 190 < 24 && t > (this.sea || 0)) { this.sea = t + (c.season === 'xmas' ? 0.55 : 3.2); if (c.season === 'xmas') this.emit('flake', rnd(-2.6, 2.6), -3.4, { vy: rnd(34, 60), r: rnd(0.045, 0.1), life: 4.6, sway: 26, back: Math.random() < 0.5 }); else if (c.season === 'halloween' && Math.random() < 0.4) this.emit('text', rnd(-1.6, 1.6), rnd(-1.8, -0.6), { s: pick(['👻', '🦇', '🎃']), r: 0.15, vy: -26, vx: rnd(-20, 20), life: 2.6, sway: 24, rot: 0 }); }
     if (this.userIdle < 5 && this.sleeping && c.sleepAfter && !this.forced) { this.wake(); }
     if (b.grab) {
       const sp = Math.hypot(this.cursor.vx, this.cursor.vy); F.eye = this.shake > 6 ? 'dizzy' : sp > 1100 ? 'squint' : 'wide'; F.mouth = 'o'; F.mOpen = sp > 700 ? 0.8 : 0.4; F.lx = F.ly = 0; this.armT = [{ a: -0.9 + Math.sin(t * 14) * 0.4, e: 1 }, { a: -0.9 - Math.sin(t * 14) * 0.4, e: 1 }]; this.shake = Math.max(0, this.shake - dt * 1.5);
     } else if (this.hiding) {
       if (this.hiding === 'go') { if (this.goal && t - this.hideAt < 12) { this.path(); F.eye = 'squint'; F.mouth = 'cat'; } else if (b.ground) { this.goal = null; this.hiding = 'sink'; this.sfx('squeak', 0.4); } }
+      else if (this.hiding === 'seek') { F.eye = 'wide'; F.lx = clamp(dx / 260, -1, 1); F.ly = -0.6; this.sink = lerp(this.sink, this.deep, 1 - Math.exp(-dt * 5)); if (t > this.hint) { this.hint = t + 6; this.sfx('giggle', 0.6); this.deep = Math.max(0.36, this.deep - 0.05); b.poke(b.cx, b.top(), 200); } }
       else if (this.hiding === 'sink') { F.eye = 'happy'; this.sink = Math.min(1.8, this.sink + dt * 1.9); if (this.sink >= 1.8) this.hiding = 'in'; }
     } else if (this.outT !== undefined) { this.outT -= dt; this.sink = Math.max(0, this.outT / 0.3) * 1.8; F.eye = 'happy'; F.mOpen = 0.7; if (this.outT <= 0) { this.sink = 0; this.outT = undefined; this.hop(0, 900, { force: true, c: 0.02 }); this.queue = []; this.burst('star', 7); this.play('joy'); } }
     else if (this.voice) this.voiceAnim(F, t);
@@ -208,7 +215,7 @@ export class Slime {
   }
 
   gone() { return this.hiding === 'in'; }
-  hit(x, y) { return !this.gone() && this.body.contains(x, y, 5); }
+  hit(x, y) { if (this.hiding === 'seek') { const f = this.world.floorBelow(this.body.cx, this.body.cy); return y < f + 2 && this.body.contains(x, y - this.sink * this.body.R * 1.9, 14); } return !this.gone() && this.body.contains(x, y, 5); }
   snapshot() {
     const b = this.body, p = new Array(N * 2), off = this.sink * b.R * 1.9; const sm = (v, i) => (v[(i + N - 1) % N] + v[i] * 4 + v[(i + 1) % N]) / 6; for (let i = 0; i < N; i++) { p[i * 2] = +sm(b.x, i).toFixed(2); p[i * 2 + 1] = +(sm(b.y, i) + off).toFixed(2); }
     const c = this.cfg, floor = this.world.floorBelow(b.cx, b.bottom() - 6);
@@ -216,5 +223,5 @@ export class Slime {
       look: { skin: c.skin, color: c.color, hat: this.sleeping ? 'none' : this.act?.def.hat || c.hat, opacity: c.opacity, glow: c.glow && !this.gone(), shape: c.shape, shadow: c.shadow } };
   }
   // Spart Strom, wenn sich kaum etwas bewegt
-  calm() { return !this.act && !this.goal && !this.jump && !this.body.grab && !this.voice && !this.fx.length && this.body.ground > 2 && Math.hypot(this.body.cvx, this.body.cvy) < 5 && this.talk <= 0 && this.t - this.cursor.moved > 1; }
+  calm() { return !this.act && !this.extra && !this.toss && !this.goal && !this.jump && !this.body.grab && !this.voice && !this.fx.length && this.body.ground > 2 && Math.hypot(this.body.cvx, this.body.cvy) < 5 && this.talk <= 0 && this.t - this.cursor.moved > 1; }
 }

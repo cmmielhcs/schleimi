@@ -1,7 +1,7 @@
 {
   "name": "schleimi",
   "productName": "Schleimi",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Süßer Schleim-Desktop-Mate mit Sprachsteuerung",
   "main": "boot.js",
   "author": "Schleimi",
@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron .",
     "native": "powershell -NoProfile -ExecutionPolicy Bypass -File native/build.ps1",
-    "test": "node --test test/sim.test.mjs test/nlu.test.js test/neu.test.js",
+    "test": "node --test test/sim.test.mjs test/nlu.test.js test/neu.test.js test/plus.test.js test/party.test.js",
     "dist": "node tools/dist.js",
     "release": "node tools/release.js && node tools/publish.js",
     "model": "node tools/model.js",
@@ -32,10 +32,20 @@
   ],
   "notes": {
     "de": [
-      "ein Installer für neue Freunde"
+      "Party mit Freunden: eure Schleime sitzen nebeneinander",
+      "Geschenke, Sprechblasen, zusammen schauen und Minispiele",
+      "Twitch-Chat, neuestes Video eines Kanals und Live-Wecker",
+      "eigene Webseiten-Befehle durch Vormachen",
+      "Level mit neuen Hüten, Farben und Tricks",
+      "Jahreszeiten und Zocker-Modus"
     ],
     "en": [
-      "an installer for new friends"
+      "party with friends: your slimes sit side by side",
+      "gifts, speech bubbles, watching together and minigames",
+      "Twitch chat, a channel's newest video and live alerts",
+      "teach him your own website commands",
+      "levels with new hats, colors and tricks",
+      "seasons and gaming mode"
     ]
   },
   "repository": {

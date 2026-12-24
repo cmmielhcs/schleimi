@@ -84,6 +84,7 @@ static class Core {
     using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) if (k != null) { var v = k.GetValue(RunName) as string; if (v != null && v.IndexOf(dir + "\\", StringComparison.OrdinalIgnoreCase) >= 0) k.DeleteValue(RunName); }
     var names = Mine(dir); int i = 0; foreach (var n in names.Where(x => x != List)) { var p = Path.Combine(dir, n); if (Directory.Exists(p)) Wipe(p); else for (int t = 0; ; t++) try { File.Delete(p); break; } catch { if (t > 15) throw; Thread.Sleep(300); } progress(0.2 + 0.7 * ++i / names.Length); }
     File.Delete(Path.Combine(dir, List)); try { Directory.Delete(dir); } catch (IOException) { } // eigene Dateien des Nutzers bleiben liegen
+    if (Test == null) { var cls = @"Software\Classes\schleimi"; bool mine; using (var k = Registry.CurrentUser.OpenSubKey(cls + @"\shell\open\command")) { var v = k == null ? null : k.GetValue("") as string; mine = v != null && v.IndexOf(dir + "\\", StringComparison.OrdinalIgnoreCase) >= 0; } if (mine) Registry.CurrentUser.DeleteSubKeyTree(cls, false); } // Einladungslinks schleimi://
     using (var k = Registry.CurrentUser.OpenSubKey(UninstKey)) if (k == null || !string.Equals(k.GetValue("InstallLocation") as string, dir, StringComparison.OrdinalIgnoreCase)) data = data && k != null; else { k.Close(); Registry.CurrentUser.DeleteSubKeyTree(UninstKey, false); }
     if (data && File.Exists(Path.Combine(DataDir, "settings.json"))) Wipe(DataDir); progress(1);
   }
