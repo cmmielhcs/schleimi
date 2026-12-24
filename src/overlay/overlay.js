@@ -1,4 +1,4 @@
-import { Slime } from './slime.js'; import { draw } from './draw.js'; import { Buddy, Duo, Toss, host_cursor } from './buddy.js'; import { sky } from './sky.js';
+import { Slime } from './slime.js'; import { draw } from './draw.js'; import { Buddy, Duo, Toss, host_cursor } from './buddy.js'; import { sky, skyAt, cloudBox } from './sky.js';
 let me = null, leader = false, slime = null, cfg = null, visible = true, last = 0, drawn = 0, bid = 0, lastRect = '', sent = false, st = '', party = false, friends = [], duo = null, netT = 0, act = null, actK = 0; const buds = new Map(), bubbles = new Map(), views = new Map(); let tosses = [];
 const el = (t, c, p) => { const e = document.createElement(t); if (c) e.className = c; p?.append(e); return e; };
 
@@ -27,7 +27,9 @@ let boxes = [];
 const rect = (r) => { const k = r ? `${r.x | 0},${r.y | 0},${r.w}` : ''; if (k !== lastRect) { lastRect = k; api.send('rect', r); } };
 const view = (id) => views.get(id) || (views.set(id, new View(id)), views.get(id));
 // list: [{id, S, bubble, label}], der eigene Schleim hat die leere Kennung
-function render(list) { boxes = []; for (const q of list) view(q.id).render(q.S, q.bubble, q.label); for (const [id, v] of views) if (!list.some((q) => q.id === id)) { if (id === '') continue; v.remove(); views.delete(id); } }
+function render(list) {
+  const o = list.find((q) => q.id === '')?.S, on = o && !o.hidden && o.cx >= me.x && o.cx < me.x + me.w && o.cy >= me.y - 300 && o.cy < me.y + me.h; skyAt(on ? { x: o.cx - me.x, y: o.cy - me.y, u: o.R, floor: (o.floor ?? o.cy + o.R) - me.y } : null);
+  const c = cloudBox(); boxes = c ? [c] : []; for (const q of list) view(q.id).render(q.S, q.bubble, q.label); for (const [id, v] of views) if (!list.some((q) => q.id === id)) { if (id === '') continue; v.remove(); views.delete(id); } }
 const setBubble = (id, b) => { b ? bubbles.set(id, { ...b, id: ++bid, until: performance.now() + (b.ms || 4000) }) : bubbles.delete(id); };
 
 const out = { sfx: (n, v) => api.send('sfx', n, v), nudge: (h, a) => api.send('nudge', h, a), found: (s) => api.send('found', s) };

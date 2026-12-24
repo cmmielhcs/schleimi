@@ -1,7 +1,7 @@
 {
   "name": "schleimi",
   "productName": "Schleimi",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Süßer Schleim-Desktop-Mate mit Sprachsteuerung",
   "main": "boot.js",
   "author": "Schleimi",
@@ -32,20 +32,10 @@
   ],
   "notes": {
     "de": [
-      "Party mit Freunden: eure Schleime sitzen nebeneinander",
-      "Geschenke, Sprechblasen, zusammen schauen und Minispiele",
-      "Twitch-Chat, neuestes Video eines Kanals und Live-Wecker",
-      "eigene Webseiten-Befehle durch Vormachen",
-      "Level mit neuen Hüten, Farben und Tricks",
-      "Jahreszeiten und Zocker-Modus"
+      "Schnee und Feuerwerk bleiben jetzt klein bei mir, statt über den ganzen Bildschirm zu gehen"
     ],
     "en": [
-      "party with friends: your slimes sit side by side",
-      "gifts, speech bubbles, watching together and minigames",
-      "Twitch chat, a channel's newest video and live alerts",
-      "teach him your own website commands",
-      "levels with new hats, colors and tricks",
-      "seasons and gaming mode"
+      "Snow and fireworks now stay small and close to me instead of covering the whole screen"
     ]
   },
   "repository": {
